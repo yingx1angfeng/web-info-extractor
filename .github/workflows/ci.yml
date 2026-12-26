@@ -48,3 +48,8 @@ jobs:
 
       - name: Build Docker image
         run: docker build -t web-info-extractor:ci .
+
+      - name: Verify Docker image and run container tests
+        run: |
+          docker images web-info-extractor
+          docker run --rm web-info-extractor:ci
