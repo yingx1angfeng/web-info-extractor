@@ -1,0 +1,50 @@
+name: Test and build
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Test, lint and build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python and uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.12.4"
+          python-version: "3.13"
+
+      - name: Restore dependencies
+        run: uv sync --locked --group dev
+
+      - name: Run pytest
+        run: uv run --locked pytest -q
+
+      - name: Run Ruff lint
+        run: uv run --locked ruff check .
+
+      - name: Check Ruff formatting
+        run: uv run --locked ruff format --check .
+
+      - name: Build wheel and sdist
+        run: uv build
+
+      - name: Upload Python packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: python-distributions
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+          if-no-files-found: error
+
+      - name: Build Docker image
+        run: docker build -t web-info-extractor:ci .
